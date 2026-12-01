@@ -19,7 +19,9 @@ export async function extractPdfText(blob: Blob): Promise<string> {
 
   const data = new Uint8Array(await blob.arrayBuffer())
   // verbosity 0 = errors only; skips font-parser warnings like "TT: undefined function: 32"
-  const doc = await pdfjs.getDocument({ data, verbosity: 0 }).promise
+  // pdfjs-dist 6 frees a document through its loading task (PDFDocumentProxy has no destroy()).
+  const loadingTask = pdfjs.getDocument({ data, verbosity: 0 })
+  const doc = await loadingTask.promise
 
   try {
     const pages: string[] = []
@@ -39,7 +41,7 @@ export async function extractPdfText(blob: Blob): Promise<string> {
     }
     return pages.join("\n\n")
   } finally {
-    await doc.destroy()
+    await loadingTask.destroy()
   }
 }
 
